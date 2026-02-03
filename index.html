@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Will You Be My Valentine?</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Silkscreen&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Silkscreen', cursive;
+            background: #1a1a1a;  
+            height: 100vh;
+            overflow: hidden; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            text-align: center;
+            color: white;
+        }
+
+        /* Pixel Art Heart Container */
+       #pixelHeart {
+    display: grid;
+    grid-template-columns: repeat(17, 20px);
+    grid-template-rows: repeat(13, 20px);
+    gap: 2px;
+    margin: 0 auto 30px;
+    opacity: 0;
+    animation: fadeIn 0.2s ease-in forwards;
+    justify-self: center;
+}
+
+        .pixel {
+            width: 20px;
+            height: 20px;
+            background: transparent;
+            transition: background 0.1s ease;
+        }
+
+        .pixel.filled {
+            background: #EC9F05;
+            box-shadow: 0 0 10px rgba(255, 23, 68, 0.5);
+        }
+
+        /* Text animations */
+        #preQuestion {  
+            font-size: 24px;
+            margin: 20px 0;
+            opacity: 0;
+        }
+
+        #mainQuestion {
+            font-size: 36px;
+            font-weight: bold;
+            margin: 20px 0;
+            opacity: 0;
+        }
+
+        #buttonContainer {
+            margin-top: 40px;
+            opacity: 0;
+            position: relative;
+            height: 60px;
+        }
+
+        /* Button styles */
+        button {
+            font-family: 'Silkscreen', cursive;
+            font-size: 20px;
+            padding: 15px 40px;
+            margin: 0 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        #yesButton {
+            background: #09814A; /* sea green or something */
+            color: white;
+            position: relative;
+        }
+
+        #yesButton:hover {
+            background: #09814A;
+            transform: scale(1.1);
+        }
+
+        #noButton {
+            background: #FF220C;
+            color: white;
+            position: fixed;
+            transition: all 0.3s ease-out, opacity 0.2s ease;
+        }
+
+        #noButton:hover {
+            transform: scale(1.05);
+        }
+
+        /* Celebration overlay */
+        #celebration {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #celebration.show {
+            display: flex;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .celebration-content {
+            text-align: center;
+            color: white;
+        }
+
+        .celebration-content h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            animation: bounce 0.85s ease-in-out infinite;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes bounce {
+            0%, 100% { 
+                transform: translateY(0) scale(1); 
+            }
+            50% { 
+                transform: translateY(-15px) scale(1.05); 
+            }
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #FF220C;
+            position: absolute;
+            animation: confetti-fall 3s linear infinite;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Pixel Art Heart -->
+        <div id="pixelHeart"></div>
+
+        <!-- Text -->
+        <div id="preQuestion">I have a question for you...</div>
+        <div id="mainQuestion">Will you be my Valentine?</div>
+
+        <!-- Buttons -->
+        <div id="buttonContainer">
+            <button id="yesButton">Yes! 💖</button>
+            <button id="noButton">No</button>
+        </div>
+    </div>
+
+    <!-- Celebration Screen -->
+    <div id="celebration">
+        <div class="celebration-content">
+            <h1>🎉 Yippee! 🎉</h1>
+            <p style="font-size: 24px;">Aww, I'm so happy you agreed!</p>
+            <p style="font-size: 18px; margin-top: 20px;">How does dinner and a sweet treat on Valentine's Day sound?</p>
+        </div>
+    </div>
+
+  <!-- Background Music --> 
+    <audio id="backgroundMusic" loop>
+        <source src="The Way You Look Tonight (2008 Remastered).mp3" type="audio/mpeg"> <!--ts almost looks like mpreg heh-->
+    </audio>
+
+    <script>
+        // Heart pattern (1 = filled, 0 = empty)
+        const heartPattern = [
+            [0,0,1,1,1,0,0,0,0,0,0,0,1,1,1,0,0],
+            [0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,0],
+            [1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+            [0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
+            [0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0],
+            [0,0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0],
+            [0,0,0,0,0,1,1,1,1,1,1,1,0,0,0,0,0],
+            [0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0],
+            [0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0],
+            [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0]
+        ];
+
+        // Create pixel grid
+        const pixelHeart = document.getElementById('pixelHeart');
+        heartPattern.forEach(row => {
+            row.forEach(pixel => {
+                const div = document.createElement('div');
+                div.className = 'pixel';
+                pixelHeart.appendChild(div);
+            });
+        });
+
+        // Animation sequence
+        async function animateScene() {
+            // Animate heart filling
+            const pixels = document.querySelectorAll('.pixel');
+            let index = 0;
+            
+            for (let row = 0; row < heartPattern.length; row++) {
+                for (let col = 0; col < heartPattern[row].length; col++) {
+                    if (heartPattern[row][col] === 1) {
+                        await sleep(13); // timing for heart animation
+                        pixels[index].classList.add('filled');
+                    }
+                    index++;
+                }
+            }
+
+            // Show text
+            await sleep(500);
+            fadeIn(document.getElementById('preQuestion'));
+            
+            await sleep(1500);
+            fadeIn(document.getElementById('mainQuestion'));
+            
+            await sleep(1000);
+            fadeIn(document.getElementById('buttonContainer'));
+            
+            // Initialize buttons
+            initializeButtons();
+        }
+
+        function fadeIn(element) {
+            element.style.animation = 'fadeIn 0.8s ease forwards';
+            element.style.opacity = '1';
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Button mechanics
+        function initializeButtons() {
+            const yesButton = document.getElementById('yesButton');
+            const noButton = document.getElementById('noButton');
+            const buttonContainer = document.getElementById('buttonContainer');
+            
+            // Center the No button initially
+            const yesRect = yesButton.getBoundingClientRect();
+            noButton.style.left = (yesRect.right + 30) + 'px';
+            noButton.style.top = yesRect.top + 'px';
+            
+            let noClickCount = 0;
+            const noMessages = [
+                "No",
+                "No",
+                "No",
+                "No!",
+                "No!",
+                "No!",
+                "No!!!",
+                "No!!!",
+                "No!!!",
+                "Are you sure about that, Betchay?",
+                "Are you sure about that, Betchay?",
+                "Are you sure about that, Betchay?",
+                "Take your time!",
+                "Take your time!",
+                "Take your time!",
+                "Aww, Betchay... really?",
+                "Aww, Betchay... really?",
+                "Aww, Betchay... really?",
+                "Oh yeah?",
+                "Oh yeah?",
+                "Oh yeah?",
+                "Awww, let's try again. ;)",
+                "Awww, let's try again. ;)",
+                "Awww, let's try again. ;)",
+                "Mmm, that's the wrong button, Betchay :)",
+                "Mmm, that's the wrong button, Betchay :)",
+                "Mmm, that's the wrong button, Betchay :)",
+                "Try the other one hehe!",
+                "Try the other one hehe!",
+                "Try the other one hehe!",
+                "... the green one. 👉",
+                "... the green one. 👉",
+                "... the green one. 👉",
+                "Nice try, Betchay. :)",
+                "Nice try, Betchay. :)" ,
+                "Nice try, Betchay. :)",
+                "I'm so glad I'm patient, Betchay.",
+                "I'm so glad I'm patient, Betchay.",
+                "I'm so glad I'm patient, Betchay.",
+                "Brat. 😛",
+                "Brat. 😛",
+                "Brat. 😛",
+                "Brat. 😛",
+                "Brat. 😛",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging.",
+                "Betchay I'm begging."
+            ];
+
+            // Make No button run away
+            function moveNoButton(mouseX, mouseY) {
+                const windowWidth = window.innerWidth;
+                const windowHeight = window.innerHeight;
+                const buttonRect = noButton.getBoundingClientRect();
+                
+                const buttonCenterX = buttonRect.left + buttonRect.width / 2;
+                const buttonCenterY = buttonRect.top + buttonRect.height / 2;
+                
+                // Calculate direction away from mouse
+                const deltaX = buttonCenterX - mouseX;
+                const deltaY = buttonCenterY - mouseY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                
+                // Normalize and scale the movement
+                const moveDistance = 150;
+                const moveX = (deltaX / distance) * moveDistance;
+                const moveY = (deltaY / distance) * moveDistance;
+                
+                // Calculate new CENTER position
+                let newCenterX = buttonCenterX + moveX;
+                let newCenterY = buttonCenterY + moveY;
+                
+                // Convert center position to top-left position
+                let newX = newCenterX - buttonRect.width / 2;
+                let newY = newCenterY - buttonRect.height / 2;
+                
+                // Keep button within screen bounds with padding
+                const padding = 20;
+                newX = Math.max(padding, Math.min(newX, windowWidth - buttonRect.width - padding));
+                newY = Math.max(padding, Math.min(newY, windowHeight - buttonRect.height - padding));
+                
+                // Check if button is cornered (can't move much)
+                const canMoveX = Math.abs(newX - buttonRect.left) > 10;
+                const canMoveY = Math.abs(newY - buttonRect.top) > 10;
+                
+                if (!canMoveX && !canMoveY) {
+                    // Button is cornered - teleport hehe
+                    noButton.style.opacity = '0';
+                    setTimeout(() => {
+                        // Random position far from mouse (in center coordinates)
+                        let newRandomCenterX = Math.random() * (windowWidth - padding * 2) + padding;
+                        let newRandomCenterY = Math.random() * (windowHeight - padding * 2) + padding;
+                        
+                        // Make sure new position is far from mouse
+                        while (Math.sqrt(Math.pow(newRandomCenterX - mouseX, 2) + Math.pow(newRandomCenterY - mouseY, 2)) < 200) {
+                            newRandomCenterX = Math.random() * (windowWidth - padding * 2) + padding;
+                            newRandomCenterY = Math.random() * (windowHeight - padding * 2) + padding;
+                        }
+                        
+                        // Convert to top-left for positioning
+                        newX = newRandomCenterX - buttonRect.width / 2;
+                        newY = newRandomCenterY - buttonRect.height / 2;
+                        
+                        // Ensure it stays in bounds
+                        newX = Math.max(padding, Math.min(newX, windowWidth - buttonRect.width - padding));
+                        newY = Math.max(padding, Math.min(newY, windowHeight - buttonRect.height - padding));
+                        
+                        noButton.style.left = newX + 'px';
+                        noButton.style.top = newY + 'px';
+                        noButton.style.opacity = '1';
+                    }, 200);
+                } else {
+                    noButton.style.left = newX + 'px';
+                    noButton.style.top = newY + 'px';
+                }
+                
+                if (noClickCount < noMessages.length - 1) {
+                    noClickCount++;
+                    noButton.textContent = noMessages[noClickCount];
+                } else {
+                    // Reached the last message - make button disappear permanently
+                    noButton.style.opacity = '0';
+                    setTimeout(() => {
+                        noButton.style.display = 'none';
+                    }, 300); // Wait for fade out animation
+                }
+                
+                // Make Yes button bigger to encourage clicking
+                yesButton.style.transform = `scale(${1 + noClickCount * 0.1})`;
+            }
+            
+            noButton.addEventListener('mouseenter', function(e) {
+                moveNoButton(e.clientX, e.clientY);
+            });
+            
+            // Also add click handler for when it's cornered
+            noButton.addEventListener('click', function(e) {
+                e.preventDefault();
+                moveNoButton(e.clientX, e.clientY);
+            });
+
+            // Yes button celebration
+            yesButton.addEventListener('click', function() {
+                const celebration = document.getElementById('celebration');
+                celebration.classList.add('show');
+                createConfetti();
+                // Start music when they click Yes
+                const music = document.getElementById('backgroundMusic');
+                music.play().catch(e => {
+                    console.log("Music autoplay prevented by browser:", e);
+    // If autoplay fails, that's okay - some browsers block it
+});
+            });
+            
+        }
+
+        // Confetti effect
+        function createConfetti() {
+            const colors = ['#ff1744', '#f50057', '#d500f9', '#651fff', '#00b0ff'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 3 + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 50);
+            }
+        }
+ 
+
+        // Confetti effect
+        function createConfetti() {
+            const colors = ['#ff1744', '#f50057', '#d500f9', '#651fff', '#00b0ff'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 3 + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 50);
+            }
+        }
+
+        // Start animation when page loads
+        window.addEventListener('load', animateScene);
+    </script>
+</body>
+</html>
